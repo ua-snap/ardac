@@ -28,6 +28,60 @@ const endpoints: Record<string, string> = {
   era5wrf: '/era5wrf/point/',
 }
 
+// Downscaled CMIP6 data comes straight from the Rasdaman coverages on zeus
+// with WCS (see utils/downscaledCmip6.ts). Each dataset is one coverage at the
+// selected location: a variable's daily climatology, or the days per year
+// above or below each of a variable's thresholds, where thresholds are the
+// coverage's thresholds.
+
+const cmip6DownscaledRequests: Record<
+  string,
+  { coverage: string; thresholds?: number[] }
+> = {
+  cmip6HursClimatology: {
+    coverage: 'cmip6_wrf_4km_hurs_daily_wcs_patch31d_30yr_crstephenson',
+  },
+  cmip6HursDaysAbove: {
+    coverage: 'cmip6_wrf_4km_hurs_days_above_patch31d_30yr_crstephenson',
+    thresholds: cmip6DownscaledThresholds.hurs,
+  },
+  cmip6HursminClimatology: {
+    coverage: 'cmip6_wrf_4km_hursmin_daily_wcs_patch31d_30yr_crstephenson',
+  },
+  cmip6HursminDaysBelow: {
+    coverage: 'cmip6_wrf_4km_hursmin_days_below_patch31d_30yr_crstephenson',
+    thresholds: cmip6DownscaledThresholds.hursmin,
+  },
+  cmip6PrClimatology: {
+    coverage: 'cmip6_wrf_4km_pr_daily_wcs_patch31d_30yr_crstephenson',
+  },
+  cmip6PrDaysAbove: {
+    coverage: 'cmip6_wrf_4km_pr_days_above_patch31d_30yr_crstephenson',
+    thresholds: cmip6DownscaledThresholds.pr,
+  },
+  cmip6SfcwindClimatology: {
+    coverage: 'cmip6_wrf_4km_sfcwind_daily_wcs_patch31d_30yr_crstephenson',
+  },
+  cmip6SfcwindDaysAbove: {
+    coverage: 'cmip6_wrf_4km_sfcwind_days_above_patch31d_30yr_crstephenson',
+    thresholds: cmip6DownscaledThresholds.sfcwind,
+  },
+  cmip6TmaxClimatology: {
+    coverage: 'cmip6_wrf_4km_tmax_daily_wcs_patch31d_30yr_crstephenson',
+  },
+  cmip6TmaxDaysAbove: {
+    coverage: 'cmip6_wrf_4km_tmax_days_above_patch31d_30yr_crstephenson',
+    thresholds: cmip6DownscaledThresholds.tmax,
+  },
+  cmip6TminClimatology: {
+    coverage: 'cmip6_wrf_4km_tmin_daily_wcs_patch31d_30yr_crstephenson',
+  },
+  cmip6TminDaysBelow: {
+    coverage: 'cmip6_wrf_4km_tmin_days_below_patch31d_30yr_crstephenson',
+    thresholds: cmip6DownscaledThresholds.tmin,
+  },
+}
+
 export const useDataStore = defineStore('data', () => {
   // Use "any" type since apiData will be used to store many different types of
   // data we will get from the API for different ARDAC items.
@@ -74,6 +128,43 @@ export const useDataStore = defineStore('data', () => {
       }
     } catch (error) {
       dataErrors.value[storeKey] = true
+    }
+  }
+
+  // Fetch one downscaled CMIP6 coverage at the selected location, for every
+  // scenario and era (and, for threshold coverages, every threshold), keyed by
+  // scenario, era, and month-day or threshold.
+  const fetchCmip6DownscaledData = async (dataset: string) => {
+    const latLng = placesStore.latLng
+    if (!latLng) {
+      return // do not try
+    }
+    apiData.value[dataset] = null
+    dataErrors.value[dataset] = false
+    const request = cmip6DownscaledRequests[dataset]
+
+    try {
+      const values = await fetchCmip6DownscaledPoint(
+        request.coverage,
+        latLng.lat,
+        latLng.lng
+      )
+      // Ignore the response if a new location was chosen in the meantime.
+      if (placesStore.latLng !== latLng) {
+        return
+      }
+      const data = request.thresholds
+        ? packageCmip6ThresholdDays(values, request.thresholds)
+        : packageCmip6Climatology(values)
+      if (data) {
+        apiData.value[dataset] = data
+      } else {
+        dataErrors.value[dataset] = true
+      }
+    } catch (error) {
+      if (placesStore.latLng === latLng) {
+        dataErrors.value[dataset] = true
+      }
     }
   }
 
@@ -124,6 +215,7 @@ export const useDataStore = defineStore('data', () => {
 
   return {
     fetchData,
+    fetchCmip6DownscaledData,
     apiData,
     dataErrors,
     cuspObservations,

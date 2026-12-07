@@ -5,6 +5,7 @@ const mapStore = useMapStore()
 const props = defineProps<{
   mapId: string
   crs?: string
+  mini?: boolean
 }>()
 
 let crs = props.crs || 'EPSG:3338'
@@ -25,7 +26,7 @@ const mapLabel = computed(() => {
 })
 
 onMounted(() => {
-  mapStore.create(props.mapId, crs)
+  mapStore.create(props.mapId, crs, props.mini)
 })
 
 onUnmounted(() => {
@@ -40,6 +41,7 @@ onUnmounted(() => {
     class="map"
     role="region"
     :aria-label="mapLabel"
+    :style="mini ? { backgroundColor: '#fff' } : undefined"
   ></div>
 </template>
 

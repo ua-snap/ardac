@@ -46,6 +46,7 @@ interface MapLayer {
   title: string
   subtext?: string
   source?: 'rasdaman' | undefined
+  wmsUrl?: string
   wmsLayerName: string
   style: string
   default?: boolean
@@ -53,6 +54,14 @@ interface MapLayer {
   rasdamanConfiguration?: any
   coastline?: boolean
   bbox?: number[]
+}
+
+// A grid of minimaps with a title and a legend, one row of layers per row.
+interface MapGrid {
+  id: string
+  title: string
+  legend: LegendItem[]
+  rows: MapLayer[][]
 }
 
 interface MapLayerInstance {
@@ -126,6 +135,15 @@ interface Cmip6DownscaledChartInputs {
   projectedYear: string
 }
 
+interface Cmip6DaysAboveThresholdChartLabels {
+  scenarios: Record<number, string>
+  eras: Record<number, string>
+}
+
+interface Cmip6DaysAboveThresholdChartInputs {
+  threshold: number
+}
+
 interface CuspObservation {
   cusp_obs_id: string | null
   source: string | null
@@ -172,6 +190,37 @@ interface CuspObservationFeatureCollection {
   quality_flag_definitions: Record<string, CuspQualityFlagDefinition>
 }
 
+interface Cmip6ClimatologyChartLabels {
+  scenarios: Record<number, string>
+  eras: Record<number, string>
+}
+
+interface Cmip6ClimatologyChartInputs {
+  scenario: number
+  era: number
+}
+
+// Point data from one downscaled CMIP6 coverage (see utils/downscaledCmip6.ts),
+// keyed by scenario, then era, then month-day (e.g. 01-31) for a daily
+// climatology or threshold for days above or below thresholds. Scenario and
+// era combinations without data are omitted. A threshold value is the mean of
+// the era's yearly counts of days above or below the threshold.
+interface Cmip6DownscaledDailyStats {
+  '7ModelAvg': number | null
+  model_max: number | null
+  model_min: number | null
+}
+
+type Cmip6DownscaledClimatology = Record<
+  string,
+  Record<string, Record<string, Cmip6DownscaledDailyStats>>
+>
+
+type Cmip6DownscaledThresholdDays = Record<
+  string,
+  Record<string, Record<string, number | null>>
+>
+
 type LatLngValue = LatLng | undefined
 
 type PlaceType = 'community' | 'latLng' | undefined
@@ -190,6 +239,16 @@ type Cmip6MonthlyChartInputsObj = Cmip6MonthlyChartInputs | undefined
 
 type Cmip6DownscaledChartLabelsObj = Cmip6DownscaledChartLabels | undefined
 type Cmip6DownscaledChartInputsObj = Cmip6DownscaledChartInputs | undefined
+
+type Cmip6DaysAboveThresholdChartLabelsObj =
+  | Cmip6DaysAboveThresholdChartLabels
+  | undefined
+type Cmip6DaysAboveThresholdChartInputsObj =
+  | Cmip6DaysAboveThresholdChartInputs
+  | undefined
+
+type Cmip6ClimatologyChartLabelsObj = Cmip6ClimatologyChartLabels | undefined
+type Cmip6ClimatologyChartInputsObj = Cmip6ClimatologyChartInputs | undefined
 
 interface Window {
   umami?: {

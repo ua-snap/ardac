@@ -14,6 +14,12 @@ var legendControls: { [index: string]: any } = {}
 // Legend items for each map, keyed like `maps` var above.
 var legendItems: { [index: string]: any } = {}
 
+// Coastline layer objects, keyed like `maps` var above
+var coastlineLayers: { [index: string]: TileLayer.WMS } = {}
+
+// IDs of minimaps, which show a single layer without a legend or controls
+const miniMaps = new Set<string>()
+
 import {
   tileLayer,
   latLng,
@@ -22,7 +28,6 @@ import {
   type MapOptions,
 } from 'leaflet'
 
-var coastlineLayer: TileLayer.WMS
 var circumpolarPlaces: L.GeoJSON
 var mask: TileLayer.WMS
 var baseLayer: TileLayer | null
@@ -155,9 +160,26 @@ export const useMapStore = defineStore('map', () => {
 
   // Create the Leaflet map object.
   // mapID = string corresponding to element ID.
-  function create(mapId: string, crs: string) {
-    maps[mapId] = $L.map(mapId, getBaseMapAndLayers(crs))
-    new $L.Control.Zoom({ position: 'topright' }).addTo(maps[mapId])
+  // mini = true for a small, fixed map zoomed out to its widest view, with
+  // no basemap, controls, or legend, for use in a grid of maps.
+  function create(mapId: string, crs: string, mini = false) {
+    let mapOptions = getBaseMapAndLayers(crs)
+    if (mini) {
+      miniMaps.add(mapId)
+      mapOptions = {
+        ...mapOptions,
+        zoom: mapOptions.minZoom,
+        dragging: false,
+        keyboard: false,
+        layers: [],
+      }
+    } else {
+      miniMaps.delete(mapId)
+    }
+    maps[mapId] = $L.map(mapId, mapOptions)
+    if (!mini) {
+      new $L.Control.Zoom({ position: 'topright' }).addTo(maps[mapId])
+    }
   }
 
   function destroy(mapId: string) {
@@ -219,10 +241,10 @@ export const useMapStore = defineStore('map', () => {
         maps[layerObj.mapId].removeLayer(mask)
       }
       if (
-        coastlineLayer != undefined &&
-        maps[layerObj.mapId].hasLayer(coastlineLayer)
+        coastlineLayers[layerObj.mapId] &&
+        maps[layerObj.mapId].hasLayer(coastlineLayers[layerObj.mapId])
       ) {
-        maps[layerObj.mapId].removeLayer(coastlineLayer)
+        maps[layerObj.mapId].removeLayer(coastlineLayers[layerObj.mapId])
       }
     }
 
@@ -252,9 +274,10 @@ export const useMapStore = defineStore('map', () => {
     }
 
     let wmsUrl =
-      layer.source == 'rasdaman'
+      layer.wmsUrl ??
+      (layer.source == 'rasdaman'
         ? config.public.rasdamanUrl
-        : config.public.geoserverUrl
+        : config.public.geoserverUrl)
 
     layerObjects[layerObj.mapId] = tileLayer.wms(wmsUrl, layerConfiguration)
     maps[layerObj.mapId]?.addLayer(layerObjects[layerObj.mapId])
@@ -272,18 +295,23 @@ export const useMapStore = defineStore('map', () => {
     }
 
     if (layerObj.layer.coastline) {
-      coastlineLayer = tileLayer.wms(config.public.geoserverUrl, {
-        transparent: true,
-        format: 'image/png',
-        version: '1.3.0',
-        layers: 'natural_earth:ne_10m_coastline',
-      })
-      maps[layerObj.mapId]?.addLayer(coastlineLayer)
+      coastlineLayers[layerObj.mapId] = tileLayer.wms(
+        config.public.geoserverUrl,
+        {
+          transparent: true,
+          format: 'image/png',
+          version: '1.3.0',
+          layers: 'natural_earth:ne_10m_coastline',
+        }
+      )
+      maps[layerObj.mapId]?.addLayer(coastlineLayers[layerObj.mapId])
     }
 
     activeLayers.value[layerObj.mapId] = layer
 
-    addLegend(layerObj.mapId, layer.legend)
+    if (!miniMaps.has(layerObj.mapId)) {
+      addLegend(layerObj.mapId, layer.legend)
+    }
   }
 
   return {

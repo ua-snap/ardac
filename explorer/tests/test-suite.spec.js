@@ -378,6 +378,160 @@ test('Check Precipitation tag -> Precipitation, CMIP6 page', async ({
   await expect(page.locator('#pr-chart')).toBeVisible()
 })
 
+test('Check Temperature tag -> Maximum Temperature, Downscaled CMIP6 page', async ({
+  page,
+}) => {
+  await page.goto(url)
+  await page.setViewportSize({ width: 1728, height: 1078 })
+  await page.waitForSelector('h1:has-text("Arctic Data Collaborative")')
+  await page.waitForSelector('nav.tagbar > ul > li > a:has-text("Temperature")')
+
+  await page.click('nav.tagbar > ul > li > a:has-text("Temperature")')
+  await page.waitForTimeout(500)
+  await expect(page.locator('h2')).toHaveText('Temperature')
+
+  await page.click('a:has(h4:text-is("Maximum Temperature, Downscaled CMIP6"))')
+
+  await expect(page.locator('section > div > h2')).toHaveText(
+    'Maximum Temperature, Downscaled CMIP6'
+  )
+
+  // Two grids of maps, where each SSP row has the historical map followed by
+  // two projected eras.
+  await expect(page.locator('.leaflet-container')).toHaveCount(24)
+  await expect(
+    page.getByRole('region', { name: 'Map of 1981–2010, Historical' })
+  ).toHaveCount(8)
+  await expect(
+    page.locator('h3:has-text("Days per year above 25°C")')
+  ).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Map of 2071–2100, SSP5-8.5' })
+  ).toHaveCount(2)
+
+  await expect(page.locator('#gimme')).toBeVisible()
+  await page.fill('#gimme', 'Fairbanks')
+  await page.click('#autoComplete_result_0')
+  await page.waitForSelector('button:has-text("Pick a new place")')
+  await expect(page.locator('#tmax-climatology-chart')).toBeVisible()
+  await expect(page.locator('#tmax-scenario')).toHaveValue('4')
+  await expect(page.locator('#tmax-era')).toHaveValue('2')
+  // The historical line is always shown, so it isn't an option.
+  await expect(page.locator('#tmax-scenario option')).toHaveText([
+    'SSP1-2.6',
+    'SSP2-4.5',
+    'SSP3-7.0',
+    'SSP5-8.5',
+  ])
+  await expect(page.locator('#tmax-era option')).toHaveText([
+    '2041–2070',
+    '2071–2100',
+  ])
+  await expect(page.locator('#tmax-climatology-chart .legendtext')).toHaveText([
+    '1981–2010, Modeled Baseline',
+    '2071–2100, SSP5-8.5 (7-Model Average)',
+    'Range of 13 models',
+  ])
+  await expect(page.locator('#threshold')).toHaveValue('25')
+  const table = page.getByRole('table', {
+    name: 'Days per year above threshold',
+  })
+  await expect(table).toBeVisible()
+  await expect(table.locator('caption')).toContainText('Threshold: 25°C')
+  await expect(table.locator('tbody tr')).not.toHaveCount(0)
+
+  await page.selectOption('#threshold', '22')
+  await expect(
+    page.locator('h3:has-text("Days per year above 22°C")')
+  ).toBeVisible()
+  await expect(table.locator('caption')).toContainText('Threshold: 22°C')
+})
+
+// Pages with a variable's daily climatologies have a grid of maps of the
+// variable (such as its annual or seasonal mean) and a chart through the
+// year (variable is the chart's ID prefix, and the legend is for its default
+// SSP5-8.5, 2071-2100). Every page has a grid of maps of days above or below a
+// threshold, a threshold menu, and a table for the selected location. days is
+// what follows "Days per year" in their titles, e.g. "above", or "in the fire
+// season (May–August) below" where only fire season days are counted.
+for (const [slug, title, days, threshold, variable, legend] of [
+  [
+    'downscaled-cmip6-tasmin',
+    'Minimum Temperature, Downscaled CMIP6',
+    'below',
+    '−26°C',
+    'tmin',
+    ['7-Model Average', 'Range of 11 models'],
+  ],
+  [
+    'downscaled-cmip6-hurs',
+    'Relative Humidity, Downscaled CMIP6',
+    'in the storm season (August–November) above',
+    '80%',
+    'hurs',
+    ['7-Model Average', 'Range of 12 models'],
+  ],
+  [
+    'downscaled-cmip6-hursmin',
+    'Minimum Relative Humidity, Downscaled CMIP6',
+    'in the fire season (May–August) below',
+    '20%',
+    'hursmin',
+    ['4-Model Average', 'Range of 6 models'],
+  ],
+  [
+    'downscaled-cmip6-pr',
+    'Heavy Precipitation, Downscaled CMIP6',
+    'above',
+    '20 mm',
+    'pr',
+    ['7-Model Average', 'Range of 12 models'],
+  ],
+  [
+    'downscaled-cmip6-sfcwind',
+    'Wind Speed, Downscaled CMIP6',
+    'above',
+    '12 m/s',
+    'sfcwind',
+    ['7-Model Average', 'Range of 10 models'],
+  ],
+]) {
+  test(`Check ${title} page`, async ({ page }) => {
+    await page.goto(url + '/item/' + slug)
+    await page.setViewportSize({ width: 1728, height: 1078 })
+    await expect(page.locator('section > div > h2')).toHaveText(title)
+
+    await expect(page.locator('.leaflet-container')).toHaveCount(
+      variable ? 24 : 12
+    )
+    await expect(
+      page.locator(`h3:has-text("Days per year ${days} ${threshold}")`)
+    ).toBeVisible()
+
+    await page.fill('#gimme', 'Fairbanks')
+    await page.click('#autoComplete_result_0')
+    await page.waitForSelector('button:has-text("Pick a new place")')
+    if (variable) {
+      await expect(page.locator(`#${variable}-climatology-chart`)).toBeVisible()
+      await expect(page.locator(`#${variable}-scenario`)).toHaveValue('4')
+      await expect(page.locator(`#${variable}-era`)).toHaveValue('2')
+      const legendText = page.locator(
+        `#${variable}-climatology-chart .legendtext`
+      )
+      await expect(legendText.nth(1)).toContainText(legend[0])
+      await expect(legendText.nth(2)).toHaveText(legend[1])
+    }
+    const table = page.getByRole('table', {
+      name: `Days per year ${days} threshold`,
+    })
+    await expect(table).toBeVisible()
+    await expect(table.locator('caption')).toContainText(
+      'Threshold: ' + threshold
+    )
+    await expect(table.locator('tbody tr')).toHaveCount(5)
+  })
+}
+
 test('Check CUSP permafrost observations page', async ({ page }) => {
   // Stub the CUSP API so this test does not depend on live data.
   await page.route('**/cusp/point/**', route =>

@@ -275,6 +275,66 @@ export default [
     people: ['Jeremy Littell', 'Craig Stephenson'],
   },
   {
+    slug: 'downscaled-cmip6-tasmax',
+    type: 'xray',
+    title: 'Maximum Temperature, Downscaled CMIP6',
+    blurb:
+      'How many days per year could top your temperature threshold? Downscaled climate models project summer day counts for any location, past to late century.',
+    tags: ['Temperature'],
+    image: 'PLACEHOLDER-downscaled-cmip6-tasmax.jpg',
+    imageAlt: 'PLACEHOLDER: describe the preview image.',
+  },
+  {
+    slug: 'downscaled-cmip6-tasmin',
+    type: 'xray',
+    title: 'Minimum Temperature, Downscaled CMIP6',
+    blurb:
+      'How often could deep cold return? Downscaled climate models project yearly counts of days with minimum temperatures below −27°C to −33°C, past to late century.',
+    tags: ['Temperature'],
+    image: 'PLACEHOLDER-downscaled-cmip6-tasmin.jpg',
+    imageAlt: 'PLACEHOLDER: describe the preview image.',
+  },
+  {
+    slug: 'downscaled-cmip6-hurs',
+    type: 'xray',
+    title: 'Relative Humidity, Downscaled CMIP6',
+    blurb:
+      'How many damp, humid days could your location see each year? Downscaled climate models project counts of days above a humidity threshold, past to late century.',
+    tags: ['Humidity'],
+    image: 'PLACEHOLDER-downscaled-cmip6-hurs.jpg',
+    imageAlt: 'PLACEHOLDER: describe the preview image.',
+  },
+  {
+    slug: 'downscaled-cmip6-hursmin',
+    type: 'xray',
+    title: 'Minimum Relative Humidity, Downscaled CMIP6',
+    blurb:
+      'Very dry air can prime landscapes to burn. Downscaled climate models project yearly counts of days with minimum humidity below a threshold, past to late century.',
+    tags: ['Humidity'],
+    image: 'PLACEHOLDER-downscaled-cmip6-hursmin.jpg',
+    imageAlt: 'PLACEHOLDER: describe the preview image.',
+  },
+  {
+    slug: 'downscaled-cmip6-pr',
+    type: 'xray',
+    title: 'Heavy Precipitation, Downscaled CMIP6',
+    blurb:
+      'How often could extreme downpours hit? Downscaled climate models project yearly counts of days with heavy precipitation for any location, past to late century.',
+    tags: ['Precipitation'],
+    image: 'PLACEHOLDER-downscaled-cmip6-pr.jpg',
+    imageAlt: 'PLACEHOLDER: describe the preview image.',
+  },
+  {
+    slug: 'downscaled-cmip6-sfcwind',
+    type: 'xray',
+    title: 'Wind Speed, Downscaled CMIP6',
+    blurb:
+      'How often could damaging winds blow? Downscaled climate models project yearly counts of days with strong mean wind speeds for any location, past to late century.',
+    tags: ['Wind'],
+    image: 'PLACEHOLDER-downscaled-cmip6-sfcwind.jpg',
+    imageAlt: 'PLACEHOLDER: describe the preview image.',
+  },
+  {
     slug: 'precipitation-cmip6-downscaled',
     type: 'xray',
     title: 'Precipitation, CMIP6 Downscaled',
